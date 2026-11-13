@@ -1,0 +1,61 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vigoo/desert/bench_oplog"
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+type CallingConvention
+pub fn CallingConvention::equal(Self, Self) -> Bool
+pub fn CallingConvention::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+type InvocationKey
+pub fn InvocationKey::equal(Self, Self) -> Bool
+pub fn InvocationKey::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+type OplogEntry
+pub fn OplogEntry::equal(Self, Self) -> Bool
+pub fn OplogEntry::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+type PromiseId
+pub fn PromiseId::equal(Self, Self) -> Bool
+pub fn PromiseId::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+type TemplateId
+pub fn TemplateId::equal(Self, Self) -> Bool
+pub fn TemplateId::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+type Timestamp
+pub fn Timestamp::equal(Self, Self) -> Bool
+pub fn Timestamp::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+type Uuid
+pub fn Uuid::equal(Self, Self) -> Bool
+pub fn Uuid::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+type Value
+pub fn Value::equal(Self, Self) -> Bool
+pub fn Value::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+type WorkerId
+pub fn WorkerId::equal(Self, Self) -> Bool
+pub fn WorkerId::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+type WrappedFunctionType
+pub fn WrappedFunctionType::equal(Self, Self) -> Bool
+pub fn WrappedFunctionType::not_equal(Self, Self) -> Bool
+
+// Type aliases
+
+// Traits
