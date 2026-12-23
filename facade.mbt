@@ -11,7 +11,8 @@ pub fn[T : BinarySerializer] serialize_to_bytes(
   let out = ByteOutput::new()
   let ctx : SerializationContext = {
     output: out,
-    output_stack: [],
+    direct_buf: Some(out.buffer),
+    output_stack: None,
     state: SerializerState::new(),
     options,
   }
@@ -28,7 +29,8 @@ pub fn[T : BinarySerializer] serialize_to_output(
 ) -> Unit raise DesertFailure {
   let ctx : SerializationContext = {
     output: out,
-    output_stack: [],
+    direct_buf: Some(out.buffer),
+    output_stack: None,
     state: SerializerState::new(),
     options,
   }
@@ -46,7 +48,8 @@ pub fn[T : BinarySerializer] serialized_size(
   let out = ByteOutput::new()
   let ctx : SerializationContext = {
     output: out,
-    output_stack: [],
+    direct_buf: Some(out.buffer),
+    output_stack: None,
     state: SerializerState::new(),
     options,
   }

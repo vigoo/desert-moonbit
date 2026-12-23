@@ -93,8 +93,22 @@ pub fn BinaryInput::push_region(
       self.region_stack = Some(stack)
     }
   }
-  self.pos = start
-  self.limit = start + size
+  let data_len = self.data.length()
+  let clamped_start = if start < 0 {
+    0
+  } else if start > data_len {
+    data_len
+  } else {
+    start
+  }
+  let raw_end = if size < 0 { clamped_start } else { clamped_start + size }
+  let clamped_end = if raw_end < clamped_start || raw_end > data_len {
+    data_len
+  } else {
+    raw_end
+  }
+  self.pos = clamped_start
+  self.limit = clamped_end
 }
 
 ///|
@@ -121,9 +135,12 @@ pub fn BinaryInput::pop_region(self : BinaryInput) -> (Int32, Int32) {
 ///|
 /// Read a single raw byte.
 pub fn BinaryInput::read_u8(self : BinaryInput) -> Byte raise DesertFailure {
-  self.ensure(1)
-  let b = self.data[self.pos]
-  self.pos = self.pos + 1
+  let pos = self.pos
+  if pos < 0 || pos >= self.limit {
+    raise InputEndedUnexpectedly
+  }
+  let b = self.data.unsafe_get(pos)
+  self.pos = pos + 1
   b
 }
 
@@ -165,9 +182,12 @@ pub fn BinaryInput::read_i8(self : BinaryInput) -> Int32 raise DesertFailure {
 ///|
 /// Read a 2-byte big-endian unsigned integer.
 pub fn BinaryInput::read_u16(self : BinaryInput) -> UInt16 raise DesertFailure {
-  self.ensure(2)
-  let v = Bytes::unsafe_read_uint16_be(self.data, self.pos)
-  self.pos = self.pos + 2
+  let pos = self.pos
+  if self.limit - pos < 2 {
+    raise InputEndedUnexpectedly
+  }
+  let v = Bytes::unsafe_read_uint16_be(self.data, pos)
+  self.pos = pos + 2
   v
 }
 
@@ -185,9 +205,12 @@ pub fn BinaryInput::read_i16(self : BinaryInput) -> Int32 raise DesertFailure {
 ///|
 /// Read a 4-byte big-endian unsigned integer.
 pub fn BinaryInput::read_u32(self : BinaryInput) -> UInt32 raise DesertFailure {
-  self.ensure(4)
-  let v = Bytes::unsafe_read_uint32_be(self.data, self.pos)
-  self.pos = self.pos + 4
+  let pos = self.pos
+  if self.limit - pos < 4 {
+    raise InputEndedUnexpectedly
+  }
+  let v = Bytes::unsafe_read_uint32_be(self.data, pos)
+  self.pos = pos + 4
   v
 }
 
@@ -200,9 +223,12 @@ pub fn BinaryInput::read_i32(self : BinaryInput) -> Int32 raise DesertFailure {
 ///|
 /// Read an 8-byte big-endian unsigned integer.
 pub fn BinaryInput::read_u64(self : BinaryInput) -> UInt64 raise DesertFailure {
-  self.ensure(8)
-  let v = Bytes::unsafe_read_uint64_be(self.data, self.pos)
-  self.pos = self.pos + 8
+  let pos = self.pos
+  if self.limit - pos < 8 {
+    raise InputEndedUnexpectedly
+  }
+  let v = Bytes::unsafe_read_uint64_be(self.data, pos)
+  self.pos = pos + 8
   v
 }
 
@@ -230,12 +256,21 @@ pub fn BinaryInput::read_f64(self : BinaryInput) -> Double raise DesertFailure {
 pub fn BinaryInput::read_var_u32(
   self : BinaryInput,
 ) -> UInt32 raise DesertFailure {
-  let mut result = 0U
-  let mut shift = 0
-  for _i in 0..<5 {
+  let pos = self.pos
+  if pos < 0 || pos >= self.limit {
+    raise InputEndedUnexpectedly
+  }
+  let b0 = self.data.unsafe_get(pos)
+  self.pos = pos + 1
+  if b0 < b'\x80' {
+    return b0.to_uint()
+  }
+  let mut result = (b0.to_uint() & 0x7FU)
+  let mut shift = 7
+  for _i in 0..<4 {
     let byte = self.read_u8().to_uint()
-    result = result | ((byte & 0x7F) << shift)
-    if byte < 0x80 {
+    result = result | ((byte & 0x7FU) << shift)
+    if byte < 0x80U {
       return result
     }
     shift = shift + 7

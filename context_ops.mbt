@@ -4,67 +4,128 @@
 /// the underlying sink (mirrors desert-rust, where the context implements
 /// `BinaryOutput`).
 impl BinaryOutput for SerializationContext with fn write_u8(self, byte) {
-  self.output.write_u8(byte)
+  match self.direct_buf {
+    Some(buf) => buf.write_byte(byte)
+    None => self.output.write_u8(byte)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_bytes(self, bytes) {
-  self.output.write_bytes(bytes)
+  match self.direct_buf {
+    Some(buf) => buf.write_bytesview(bytes)
+    None => self.output.write_bytes(bytes)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_i8(self, value) {
-  self.output.write_i8(value)
+  match self.direct_buf {
+    Some(buf) => buf.write_byte(value.to_byte())
+    None => self.output.write_i8(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_u16(self, value) {
-  self.output.write_u16(value)
+  match self.direct_buf {
+    Some(buf) => buf.write_uint16_be(value)
+    None => self.output.write_u16(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_i16(self, value) {
-  self.output.write_i16(value)
+  match self.direct_buf {
+    Some(buf) => buf.write_uint16_be((value & 0xFFFF).to_uint16())
+    None => self.output.write_i16(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_u32(self, value) {
-  self.output.write_u32(value)
+  match self.direct_buf {
+    Some(buf) => buf.write_uint_be(value)
+    None => self.output.write_u32(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_i32(self, value) {
-  self.output.write_i32(value)
+  match self.direct_buf {
+    Some(buf) => buf.write_int_be(value)
+    None => self.output.write_i32(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_u64(self, value) {
-  self.output.write_u64(value)
+  match self.direct_buf {
+    Some(buf) => buf.write_uint64_be(value)
+    None => self.output.write_u64(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_i64(self, value) {
-  self.output.write_i64(value)
+  match self.direct_buf {
+    Some(buf) => buf.write_int64_be(value)
+    None => self.output.write_i64(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_f32(self, value) {
-  self.output.write_f32(value)
+  match self.direct_buf {
+    Some(buf) => buf.write_float_be(value)
+    None => self.output.write_f32(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_f64(self, value) {
-  self.output.write_f64(value)
+  match self.direct_buf {
+    Some(buf) => buf.write_double_be(value)
+    None => self.output.write_f64(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_var_u32(self, value) {
-  self.output.write_var_u32(value)
+  match self.direct_buf {
+    Some(buf) =>
+      if value < 0x80U {
+        buf.write_byte(value.to_byte())
+      } else {
+        let mut v = value
+        while v >= 0x80U {
+          buf.write_byte(((v & 0x7FU) | 0x80U).to_byte())
+          v = v >> 7
+        }
+        buf.write_byte(v.to_byte())
+      }
+    None => self.output.write_var_u32(value)
+  }
 }
 
 ///|
 impl BinaryOutput for SerializationContext with fn write_var_i32(self, value) {
-  self.output.write_var_i32(value)
+  match self.direct_buf {
+    Some(buf) => {
+      let zigzag = ((value << 1) ^ (value >> 31)).reinterpret_as_uint()
+      if zigzag < 0x80U {
+        buf.write_byte(zigzag.to_byte())
+      } else {
+        let mut v = zigzag
+        while v >= 0x80U {
+          buf.write_byte(((v & 0x7FU) | 0x80U).to_byte())
+          v = v >> 7
+        }
+        buf.write_byte(v.to_byte())
+      }
+    }
+    None => self.output.write_var_i32(value)
+  }
 }
 
 ///|
@@ -238,9 +299,27 @@ pub fn SerializationContext::push_output(
   self : SerializationContext,
   output : &BinaryOutput,
 ) -> Unit {
-  let prev = self.output
-  self.output_stack.push(prev)
+  let prev = (self.output, self.direct_buf)
+  match self.output_stack {
+    Some(stack) => stack.push(prev)
+    None => self.output_stack = Some([prev])
+  }
   self.output = output
+  self.direct_buf = None
+}
+
+///|
+fn SerializationContext::push_byte_output(
+  self : SerializationContext,
+  output : ByteOutput,
+) -> Unit {
+  let prev = (self.output, self.direct_buf)
+  match self.output_stack {
+    Some(stack) => stack.push(prev)
+    None => self.output_stack = Some([prev])
+  }
+  self.output = output
+  self.direct_buf = Some(output.buffer)
 }
 
 ///|
@@ -249,8 +328,15 @@ pub fn SerializationContext::pop_output(
   self : SerializationContext,
 ) -> &BinaryOutput {
   let current = self.output
-  match self.output_stack.pop() {
-    Some(prev) => self.output = prev
+  match self.output_stack {
+    Some(stack) =>
+      match stack.pop() {
+        Some((prev_out, prev_buf)) => {
+          self.output = prev_out
+          self.direct_buf = prev_buf
+        }
+        None => ()
+      }
     None => ()
   }
   current

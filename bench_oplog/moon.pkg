@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/bench",
+  "moonbitlang/core/debug",
+  "vigoo/desert",
+}
+
+warnings = "-1-6-7-42-29"
