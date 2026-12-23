@@ -149,7 +149,9 @@ pub fn[T : BinaryDeserializer] DeserializationContext::read_flexible_array(
 ) -> Array[T] raise DesertFailure {
   let count = self.read_var_i32()
   if count >= 0 {
-    let arr : Array[T] = []
+    let rem = self.input.remaining()
+    let cap = if count < rem { count } else { rem }
+    let arr : Array[T] = Array(capacity=cap)
     for _i in 0..<count {
       arr.push(T::deserialize(self))
     }

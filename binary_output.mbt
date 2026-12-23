@@ -189,6 +189,35 @@ pub impl BinaryOutput for ByteOutput with fn write_f64(self, value) {
 }
 
 ///|
+pub impl BinaryOutput for ByteOutput with fn write_var_u32(self, value) {
+  if value < 0x80U {
+    self.buffer.write_byte(value.to_byte())
+  } else {
+    let mut v = value
+    while v >= 0x80U {
+      self.buffer.write_byte(((v & 0x7FU) | 0x80U).to_byte())
+      v = v >> 7
+    }
+    self.buffer.write_byte(v.to_byte())
+  }
+}
+
+///|
+pub impl BinaryOutput for ByteOutput with fn write_var_i32(self, value) {
+  let zigzag = ((value << 1) ^ (value >> 31)).reinterpret_as_uint()
+  if zigzag < 0x80U {
+    self.buffer.write_byte(zigzag.to_byte())
+  } else {
+    let mut v = zigzag
+    while v >= 0x80U {
+      self.buffer.write_byte(((v & 0x7FU) | 0x80U).to_byte())
+      v = v >> 7
+    }
+    self.buffer.write_byte(v.to_byte())
+  }
+}
+
+///|
 /// Zero-allocation pass-through to the core Buffer's UTF-8 writer.
 pub impl BinaryOutput for ByteOutput with fn write_string_utf8(self, s) {
   self.buffer.write_string_utf8(s)

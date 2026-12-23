@@ -7,7 +7,8 @@
 /// per-generation chunk buffers.
 pub struct SerializationContext {
   priv mut output : &BinaryOutput
-  priv mut output_stack : Array[&BinaryOutput]
+  priv mut direct_buf : Buffer?
+  priv mut output_stack : Array[(&BinaryOutput, Buffer?)]?
   state : SerializerState
   options : Options
 }
@@ -65,7 +66,7 @@ pub fn SerializationContext::new(
   state : SerializerState,
   options : Options,
 ) -> SerializationContext {
-  { output, output_stack: [], state, options, }
+  { output, direct_buf: None, output_stack: None, state, options, }
 }
 
 ///|

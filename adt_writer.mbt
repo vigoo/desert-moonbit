@@ -90,14 +90,13 @@ pub fn[T : BinarySerializer] AdtWriter::write_field(
   field_name : String,
   value : T,
 ) -> Unit raise DesertFailure {
-  let chunk = self.metadata.generation_of(field_name)
   if self.buffers.length() > 0 {
+    let chunk = self.metadata.generation_of(field_name)
     let buffer = match self.buffers[chunk] {
       Some(existing) => existing
       None => ByteOutput::new()
     }
-    let obj : &BinaryOutput = buffer
-    self.ctx.push_output(obj)
+    self.ctx.push_byte_output(buffer)
     BinarySerializer::serialize(value, self.ctx)
     let _ = self.ctx.pop_output()
     self.buffers[chunk] = Some(buffer)
